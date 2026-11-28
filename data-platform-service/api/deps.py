@@ -1,6 +1,8 @@
 from fastapi import Depends
 from sqlalchemy.orm import Session
 
+from domain.ports.device_repository import DeviceRepository
+from domain.ports.measurement_repository import MeasurementRepository
 from domain.services.device_service import DeviceService
 from domain.services.measurement_service import MeasurementService
 from infrastructure.database.connection import get_session
@@ -18,19 +20,19 @@ def get_hasher() -> Hasher:
 
 def get_measurement_repository(
     session: Session = Depends(get_session),
-) -> SqlAlchemyMeasurementRepository:
+) -> MeasurementRepository:
     return SqlAlchemyMeasurementRepository(session)
 
 
 def get_device_repository(
     session: Session = Depends(get_session),
-) -> SqlAlchemyDeviceRepository:
+) -> DeviceRepository:
     return SqlAlchemyDeviceRepository(session)
 
 
 def get_measurement_service(
-    measurements: SqlAlchemyMeasurementRepository = Depends(get_measurement_repository),
-    devices: SqlAlchemyDeviceRepository = Depends(get_device_repository),
+    measurements: MeasurementRepository = Depends(get_measurement_repository),
+    devices: DeviceRepository = Depends(get_device_repository),
 ) -> MeasurementService:
     return SqlAlchemyMeasurementService(
         measurements=measurements,

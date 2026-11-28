@@ -1,0 +1,24 @@
+import threading
+from typing import List
+from dataclasses import dataclass, field
+
+from experiment.domain.models.experiment_measurement import ExperimentMeasurement
+
+@dataclass
+class ExperimentSharedData:
+    measurement: ExperimentMeasurement | None
+    history: List[ExperimentMeasurement]
+
+    _lock: threading.Lock = field(default_factory=threading.Lock, repr=False)
+
+    def update(self, measurement: ExperimentMeasurement) -> None:
+        with self._lock:
+            self.measurement = measurement
+
+    def get_measurement(self) -> ExperimentMeasurement:
+        with self._lock:
+            return self.measurement
+
+    def get_history(self) -> List[ExperimentMeasurement]:
+        with self._lock:
+            return self.historyb

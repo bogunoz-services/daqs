@@ -1,6 +1,7 @@
 import httpx
 
-from experiment.domain.models import MeasurementSink, MeasurementRecord
+from experiment.domain.models.sink_measurement_record import SinkMeasurementRecord
+from experiment.domain.ports.measurement_sink import MeasurementSink
 
 
 class HttpMeasurementSink(MeasurementSink):
@@ -11,7 +12,7 @@ class HttpMeasurementSink(MeasurementSink):
             timeout=5.0,
         )
 
-    def write(self, record: MeasurementRecord) -> None:
+    def write(self, record: SinkMeasurementRecord) -> None:
         payload = {
             "device_hash": record.device_hash,
             "time": record.time.isoformat(),

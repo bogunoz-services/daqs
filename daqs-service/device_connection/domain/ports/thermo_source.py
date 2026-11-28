@@ -1,0 +1,9 @@
+from typing import Protocol
+
+from device_connection.domain.models.thermo_frame import ThermoFrame
+
+
+class ThermoSource(Protocol):
+    def connect(self) -> None: ...
+    def disconnect(self) -> None: ...
+    def read_frame(self) -> ThermoFrame: ...
