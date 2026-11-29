@@ -85,6 +85,9 @@ class ExperimentOrchestrator(Orchestrator):
     def is_experiment_running(self) -> bool:
         return self._thread is not None and self._thread.is_alive()
 
+    def list_resources(self) -> list[str]:
+        return self._device_connection.list_resources()
+
     def _run_loop(self) -> bool:
         while not self._stop_event.is_set():
             try:

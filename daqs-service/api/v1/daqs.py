@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException
 
 from api.deps import get_measurement_service
 from api.errors.errors import StartMeasurementError, StopMeasurementError, GetHistoryError, GetMeasurementError, \
-    DeviceStatusError
+    DeviceStatusError, GetResourcesError
 from api.schemas.start_measurement_request import StartMeasurementRequest
 from api.schemas.start_mesurement_response import MeasurementResponse
 from experiment.domain.models.experiment_configuration import ExperimentConfiguration
@@ -87,7 +87,7 @@ def get_measurement_history(
         measurement_history = measurement_service.get_measurement_history()
         return measurement_history
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(GetMeasurementError(e)))
+        raise HTTPException(status_code=500, detail=str(GetHistoryError(e)))
 
 
 @router.get("/device-status", response_model=bool)
@@ -100,3 +100,13 @@ def get_device_status(
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(DeviceStatusError(e)))
 
+
+@router.get("/resources", response_model=List[str])
+def get_resources(
+    measurement_service: MeasurementService = Depends(get_measurement_service),
+):
+    try:
+        resources = measurement_service.list_resources()
+        return resources
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(GetResourcesError(e)))

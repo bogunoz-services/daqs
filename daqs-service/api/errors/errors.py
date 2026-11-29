@@ -16,3 +16,6 @@ class GetMeasurementError(ApiError):
 
 class DeviceStatusError(ApiError):
     pass
+
+class GetResourcesError(ApiError):
+    pass

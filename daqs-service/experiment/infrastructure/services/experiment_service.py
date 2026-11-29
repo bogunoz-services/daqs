@@ -68,3 +68,7 @@ class ExperimentService(MeasurementService):
         if self._orchestrator is not None:
             return self._orchestrator.is_device_connected()
         return False
+
+    def list_resources(self) -> list[str]:
+        if self._orchestrator is not None:
+            return self._orchestrator.list_resources()

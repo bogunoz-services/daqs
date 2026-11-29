@@ -24,4 +24,7 @@ class MeasurementService(ABC):
     @abstractmethod
     def get_device_status(self) -> bool: ...
 
+    @abstractmethod
+    def list_resources(self) -> list[str]: ...
+
 
