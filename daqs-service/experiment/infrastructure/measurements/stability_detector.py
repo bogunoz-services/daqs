@@ -15,7 +15,7 @@ class StabilityDetector:
         if len(self._window) < self._window.maxlen:
             return False
 
-        x = np.array(len(self._window))  # Indeksy
+        x = np.arange(len(self._window)) # Indeksy
         y = np.array(self._window)  # Wartości
 
         slope, intercept = np.polyfit(x, y, deg=1)  # dopasowanie linii prostej: y = slope*x + intercept

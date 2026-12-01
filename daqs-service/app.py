@@ -20,4 +20,8 @@ app.add_middleware(
 
 app.include_router(router)
 
-# uvicorn app:app --reload --port 8000
+if __name__ == "__main__":
+    import uvicorn
+    uvicorn.run(app, port=8001, env_file=".env")
+
+# uvicorn app:app --reload --port 8001 --env-file .env

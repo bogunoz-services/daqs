@@ -69,6 +69,15 @@ class ExperimentService(MeasurementService):
             return self._orchestrator.is_device_connected()
         return False
 
-    def list_resources(self) -> list[str]:
-        if self._orchestrator is not None:
-            return self._orchestrator.list_resources()
+    def list_resources(self, device_configuration: ExperimentDeviceConfiguration) -> list[str]:
+        if self._orchestrator is None:
+            self._orchestrator = ExperimentOrchestrator(
+            measurement_sink=self._measurement_sink,
+            device_connection=self._device_connection,
+
+            experiment_configuration=ExperimentConfiguration(),
+            device=device_configuration,
+
+            sheared_data=ExperimentSharedData(measurement=None, history=[])
+        )
+        return self._orchestrator.list_resources()

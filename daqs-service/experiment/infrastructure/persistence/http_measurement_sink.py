@@ -23,7 +23,7 @@ class HttpMeasurementSink(MeasurementSink):
 
         try:
             response = self._client.post(
-                "/measurements/record-measurement",
+                "/api/v1/measurements/record-measurement",
                 json=payload,
             )
             response.raise_for_status()

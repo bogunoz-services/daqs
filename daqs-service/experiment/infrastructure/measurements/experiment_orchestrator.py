@@ -49,6 +49,17 @@ class ExperimentOrchestrator(Orchestrator):
 
     # Rozpoczyna pobierania danych z urządzenia
     def start(self) -> None:
+        self._stop_event.clear()
+        self._consecutive_errors = 0
+
+        config = DeviceConfig(
+            daq_resource_address=self._device.daq_resource_address,
+            thermo_resource_address=self._device.thermo_resource_address,
+            voltage_slot=self._device.voltage_slot,
+            voltage_channel=self._device.voltage_channel,
+        )
+
+        self._device_connection.configure(config)
         self._device_connection.connect()
 
         # Pozwala na nadpisane wskaźnika kalibracji - na przyszłość
@@ -120,7 +131,7 @@ class ExperimentOrchestrator(Orchestrator):
                 if self._consecutive_errors >= self._experiment_configuration.max_consecutive_errors:
                     self._stop_event.set()
                     return False
-            time.sleep(self._experiment_configuration.record_interval_seconds)
+            time.sleep(self._experiment_configuration.poll_interval_seconds)
 
         return True
 

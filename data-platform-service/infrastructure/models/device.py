@@ -1,4 +1,5 @@
 from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy import Boolean, true
 
 from infrastructure.models.base import Base
 
@@ -13,5 +14,6 @@ class DeviceORM(Base):
     voltage_slot: Mapped[str]
     voltage_channel: Mapped[str]
     port: Mapped[str]
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, server_default=true(), nullable=False)
 
     measurements: Mapped[list["MeasurementORM"]] = relationship(back_populates="device")

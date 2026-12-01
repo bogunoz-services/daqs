@@ -40,9 +40,8 @@ class SqlAlchemyDeviceRepository(DeviceRepository):
             return None
         return _to_domain(orm)
 
-
     def get_all(self) -> list[Device]:
-        stmt = select(DeviceORM).order_by(DeviceORM.id)
+        stmt = select(DeviceORM).where(DeviceORM.is_active).order_by(DeviceORM.id)
         rows = self._session.scalars(stmt).all()
         return [_to_domain(row) for row in rows]
 
@@ -73,12 +72,11 @@ class SqlAlchemyDeviceRepository(DeviceRepository):
 
         self._session.commit()
 
-
     def delete(self, device_id: int) -> bool:
-        orm = self._session.get(DeviceORM, id)
+        orm = self._session.get(DeviceORM, device_id)
         if not orm:
             return False
 
-        self._session.delete(orm)
+        orm.is_active = False
         self._session.commit()
         return True

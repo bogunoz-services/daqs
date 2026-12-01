@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from api.deps import get_measurement_service
 from api.errors.errors import StartMeasurementError, StopMeasurementError, GetHistoryError, GetMeasurementError, \
     DeviceStatusError, GetResourcesError
+from api.schemas.get_resources_request import GetResourcesRequest
 from api.schemas.start_measurement_request import StartMeasurementRequest
 from api.schemas.start_mesurement_response import MeasurementResponse
 from experiment.domain.models.experiment_configuration import ExperimentConfiguration
@@ -51,7 +52,7 @@ def start_measurement(
         )
 
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(ExperimentMeasurement(StartMeasurementError(e))))
+        raise HTTPException(status_code=500, detail=str(StartMeasurementError(e)))
 
 
 @router.post("/stop-measurement", response_model=MeasurementResponse)
@@ -68,7 +69,7 @@ def stop_measurement(
         raise HTTPException(status_code=500, detail=str(StopMeasurementError(e)))
 
 
-@router.get("/measurement", response_model=MeasurementResponse)
+@router.get("/measurement", response_model=ExperimentMeasurement)
 def get_measurements(
     measurement_service: MeasurementService = Depends(get_measurement_service),
 ):
@@ -101,12 +102,20 @@ def get_device_status(
         raise HTTPException(status_code=500, detail=str(DeviceStatusError(e)))
 
 
-@router.get("/resources", response_model=List[str])
+@router.post("/resources", response_model=List[str])
 def get_resources(
+    payload: GetResourcesRequest,
     measurement_service: MeasurementService = Depends(get_measurement_service),
 ):
     try:
-        resources = measurement_service.list_resources()
+        device_configuration = ExperimentDeviceConfiguration(
+            device_hash=payload.device_hash,
+            daq_resource_address=payload.daq_resource_address,
+            thermo_resource_address=payload.thermo_resource_address,
+            voltage_slot=payload.voltage_slot,
+            voltage_channel=payload.voltage_channel,
+        )
+        resources = measurement_service.list_resources(device_configuration=device_configuration)
         return resources
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(GetResourcesError(e)))

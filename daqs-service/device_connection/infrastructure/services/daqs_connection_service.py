@@ -4,6 +4,7 @@ import threading
 from datetime import datetime, timezone
 
 import pyvisa
+from serial.tools import list_ports
 from websockets import connect
 
 from device_connection.domain.erros.instrument import InstrumentError
@@ -13,6 +14,9 @@ from device_connection.domain.services.device_connection_service import DeviceCo
 from device_connection.infrastructure.daq6510.driver import DAQ6510
 from device_connection.infrastructure.thermo.driver import ThermoDevice
 from device_connection.infrastructure.visa.connection import VisaConnection
+import logging
+
+logger = logging.getLogger(__name__)
 
 
 class DAQSConnectionService(DeviceConnectionService):
@@ -40,13 +44,13 @@ class DAQSConnectionService(DeviceConnectionService):
                 raise InstrumentError("Service is not configured")
             if self._connected:
                 return
-            try:
-                self._daq.connect()
-                self._thermo.connect()
-                self._connected = True
-            except Exception:
-                self.disconnect()
-                raise
+            # każdy przyrząd osobno: brak jednego nie blokuje drugiego
+            for name, device in (("DAQ6510", self._daq), ("Thermo", self._thermo)):
+                try:
+                    device.connect()
+                except Exception:
+                    logger.exception("Connection can not be established with z %s", name)
+            self._connected = True  # sesja pomiarowa działa, nawet bez przyrządów
 
     def disconnect(self) -> None:
         with self._lock:
@@ -82,7 +86,18 @@ class DAQSConnectionService(DeviceConnectionService):
                 self._coefficient = float(value)
 
     def list_resources(self) -> list[str]:
-        return list(self._resource_manager.list_resources())
+        # przyrządy USBTMC (np. DAQ6510 po USB), wymaga pyusb i libusb
+        usb = list(self._resource_manager.list_resources("USB?*::INSTR"))
+
+        # tylko porty szeregowe z USB; Bluetooth, Sonos i debug-console nie mają vid
+        serial_ports = [
+            f"ASRL{port.device}::INSTR"
+            for port in list_ports.comports()
+            if port.vid is not None
+        ]
+        print(pyvisa.ResourceManager('@py').list_resources('USB?*'))
+
+        return usb + serial_ports
 
     def configure(self, config: DeviceConfig) -> None:
         with self._lock:
@@ -107,7 +122,7 @@ class DAQSConnectionService(DeviceConnectionService):
             if (self._connected
                     and self._config.daq_resource_address == config.daq_resource_address
                     and self._config.thermo_resource_address == config.thermo_resource_address):
-                return True
+                return self._daq.is_connected or self._thermo.is_connected
 
             return all(
                 self._can_open(address)
