@@ -1,3 +1,5 @@
+from datetime import datetime
+
 from sqlalchemy.orm import Session
 from sqlalchemy import select, func, and_, false
 
@@ -14,10 +16,12 @@ def _build_conditions(filters: list[dict], ) -> list:
         value = f.get("value")
 
         if field_id == "time" and value:
+            # datetime, a nie tekst: UTCDateTime przelicza strefę tylko dla obiektów datetime
+            # (tak samo jak w ptr-platform-service)
             if value.get("from"):
-                conditions.append(MeasurementORM.time >= value["from"])
+                conditions.append(MeasurementORM.time >= datetime.fromisoformat(value["from"]))
             if value.get("to"):
-                conditions.append(MeasurementORM.time <= value["to"])
+                conditions.append(MeasurementORM.time <= datetime.fromisoformat(value["to"]))
 
         elif field_id == "device_ids":
             ids = value if isinstance(value, list) else []
@@ -44,7 +48,6 @@ def _build_conditions(filters: list[dict], ) -> list:
             if value.get("max") is not None:
                 conditions.append(MeasurementORM.voltage <= value["max"])
 
-    print(conditions)
     return conditions
 
 

@@ -23,6 +23,12 @@ app.add_middleware(
 # Każdy endpoint wymaga nagłówka Authorization: Bearer (patrz api/auth.py)
 app.include_router(router, dependencies=[Depends(require_bearer_token)])
 
+
+# Bez autoryzacji: aplikacja desktopowa sprawdza tym, czy serwis już wystartował
+@app.get("/health")
+async def health():
+    return {"status": "ok"}
+
 if __name__ == "__main__":
     import uvicorn
     uvicorn.run(app, host="127.0.0.1", port=8001, env_file=".env")

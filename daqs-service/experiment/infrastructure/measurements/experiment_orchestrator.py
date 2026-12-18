@@ -105,7 +105,7 @@ class ExperimentOrchestrator(Orchestrator):
                 # Pobiera najnowszy pomiar
                 measurement = self._device_connection.measure()
 
-                if measurement.temperature_e is not 0 and measurement.temperature_w is not 0:
+                if measurement.temperature_e != 0 and measurement.temperature_w != 0:
                     self._record(measurement)
 
                 # Dodaje nowy record do StabilityDetector
