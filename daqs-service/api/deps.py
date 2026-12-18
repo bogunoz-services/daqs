@@ -2,6 +2,8 @@ import os
 
 import pyvisa
 
+from api.auth import token_store
+
 from functools import lru_cache
 from device_connection.domain.services.device_connection_service import DeviceConnectionService
 from device_connection.infrastructure.services.daqs_connection_service import DAQSConnectionService
@@ -12,7 +14,10 @@ from experiment.infrastructure.services.experiment_service import ExperimentServ
 
 
 def get_measurement_sink() -> MeasurementSink:
-    return HttpMeasurementSink(base_url=os.environ["MEASUREMENT_SERVICE_URL"])
+    return HttpMeasurementSink(
+        base_url=os.environ["MEASUREMENT_SERVICE_URL"],
+        token_provider=token_store.get,
+    )
 
 
 def get_device_connection() -> DeviceConnectionService:
