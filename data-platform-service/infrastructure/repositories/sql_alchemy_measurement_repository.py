@@ -5,8 +5,28 @@ from sqlalchemy import select, func, and_, false
 
 from domain.models.measurement import Measurement
 from domain.ports.measurement_repository import MeasurementRepository
+from infrastructure.models.device import DeviceORM
 from infrastructure.models.measurement import MeasurementORM
 from utils.hasher import Hasher
+
+
+# id sortowania -> kolumna; lower, bo SQLite (tryb lokalny) stawia wielkie litery przed małymi, a MySQL nie
+SORT_COLUMNS = {
+    "time": MeasurementORM.time,
+    "device": func.lower(DeviceORM.name),
+    "t1": MeasurementORM.t1,
+    "t2": MeasurementORM.t2,
+    "voltage": MeasurementORM.voltage,
+}
+
+
+# id na końcu daje stałą kolejność przy równych wartościach, inaczej wiersze powtarzałyby się na stronach
+def _build_order(sorting: list[dict]) -> list:
+    order = [
+        SORT_COLUMNS[s["id"]].desc() if s["desc"] else SORT_COLUMNS[s["id"]].asc()
+        for s in sorting
+    ]
+    return [*order, MeasurementORM.time.desc(), MeasurementORM.id.desc()]
 
 
 def _build_conditions(filters: list[dict], ) -> list:
@@ -80,6 +100,7 @@ class SqlAlchemyMeasurementRepository(MeasurementRepository):
     def get_all(
         self,
         filters: list[dict],
+        sorting: list[dict],
         page_index: int,
         page_size: int,
     ) -> tuple[list[Measurement], int]:
@@ -91,10 +112,14 @@ class SqlAlchemyMeasurementRepository(MeasurementRepository):
             stmt = stmt.where(and_(*conditions))
             count_stmt = count_stmt.where(and_(*conditions))
 
+        # nazwa urządzenia jest w osobnej tabeli
+        if any(s["id"] == "device" for s in sorting):
+            stmt = stmt.join(MeasurementORM.device)
+
         total = self._session.scalar(count_stmt) or 0
 
         rows = self._session.scalars(
-            stmt.order_by(MeasurementORM.time.desc())
+            stmt.order_by(*_build_order(sorting))
             .offset(page_index * page_size)
             .limit(page_size)
         ).all()

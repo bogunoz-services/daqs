@@ -68,7 +68,7 @@ class SqlAlchemyDeviceRepository(DeviceRepository):
         orm_n.resource_address = device.resource_address
         orm_n.voltage_slot = device.voltage_slot
         orm_n.voltage_channel = device.voltage_channel
-        port = device.port
+        orm_n.port = device.port
 
         self._session.commit()
 

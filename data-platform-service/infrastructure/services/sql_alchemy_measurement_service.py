@@ -19,6 +19,7 @@ class SqlAlchemyMeasurementService(MeasurementService):
     def list_measurements(
         self,
         filters: list[dict],
+        sorting: list[dict],
         page_index: int,
         page_size: int,
     ) -> tuple[list[Measurement], int]:
@@ -27,7 +28,7 @@ class SqlAlchemyMeasurementService(MeasurementService):
 
         resolved = self._resolve_filters(filters)
 
-        return self._measurements.get_all(resolved, page_index, page_size)
+        return self._measurements.get_all(resolved, sorting, page_index, page_size)
 
     def _resolve_filters(self, filters: list[dict]) -> list[dict]:
         resolved = []

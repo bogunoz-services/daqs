@@ -9,6 +9,7 @@ class MeasurementService(Protocol):
     def list_measurements(
             self,
             filters: list[dict],
+            sorting: list[dict],
             page_index: int,
             page_size: int,
     ) -> tuple[list[Measurement], int]: ...

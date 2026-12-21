@@ -44,6 +44,7 @@ def list_measurements(
     try:
         measurements, total = measurement_service.list_measurements(
             filters=payload.filters,
+            sorting=payload.sorting,
             page_index=payload.page_index,
             page_size=payload.page_size,
         )
