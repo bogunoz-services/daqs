@@ -29,6 +29,7 @@ class ThermoDevice(ThermoSource):
         self._command = command
         self._attempts = attempts
         self._connected = False
+        self._synchronized = False
         self._failing = False
 
     @property
@@ -75,6 +76,7 @@ class ThermoDevice(ThermoSource):
 
     def _open(self) -> None:
         self._connection.open()
+        self._synchronized = False
         self._connected = True
 
     def _read_valid_frame(self) -> ThermoFrame:
@@ -87,11 +89,24 @@ class ThermoDevice(ThermoSource):
         raise last_error
 
     def _read_line(self) -> str:
-        self._connection.discard_input()
         if self._command is not None:
+            self._connection.discard_input()
             return self._connection.query(self._command)
-        self._connection.read()  # pierwsza linia po czyszczeniu może być urwana
-        return self._connection.read()
+
+        if not self._synchronized:
+            self._connection.discard_input()
+            self._connection.read()  # pierwsza linia po czyszczeniu może być urwana
+            self._synchronized = True
+
+        # Urządzenie samo wysyła linię mniej więcej co sekundę. Bierzemy najnowszą z bufora zamiast go
+        # czyścić, bo czyszczenie przy każdym odczycie kosztowało czekanie na dwie kolejne linie
+        waiting = self._connection.bytes_waiting()
+        line = self._connection.read()
+        consumed = len(line) + 1  # +1: znak końca linii
+        while consumed < waiting:
+            line = self._connection.read()
+            consumed += len(line) + 1
+        return line
 
     def _log_once(self, message: str) -> None:
         # wywoływać tylko z bloku except

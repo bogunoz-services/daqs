@@ -11,7 +11,7 @@ from device_connection.domain.erros.instrument import InstrumentError
 from device_connection.domain.models.device_config import DeviceConfig
 from device_connection.domain.models.measurement import Measurement
 from device_connection.domain.services.device_connection_service import DeviceConnectionService
-from device_connection.infrastructure.daq6510.driver import DAQ6510
+from device_connection.infrastructure.daq6510.driver import DAQ6510, MissingDAQ6510
 from device_connection.infrastructure.thermo.driver import ThermoDevice
 from device_connection.infrastructure.visa.connection import VisaConnection
 import logging
@@ -33,7 +33,7 @@ class DAQSConnectionService(DeviceConnectionService):
         self._thermo_command = thermo_command
         self._coefficient = calibration_coefficient
         self._config: DeviceConfig | None = None
-        self._daq: DAQ6510 | None = None
+        self._daq: DAQ6510 | MissingDAQ6510 | None = None
         self._thermo: ThermoDevice | None = None
         self._connected = False
         self._lock = threading.RLock()
@@ -103,7 +103,11 @@ class DAQSConnectionService(DeviceConnectionService):
         with self._lock:
             self.disconnect()
             self._config = config
-            self._daq = self._create_daq(config.daq_resource_address, config.voltage_address)
+            # ten sam adres: druga sesja na tym porcie zabierałaby linie termoparom
+            if config.daq_resource_address == config.thermo_resource_address:
+                self._daq = MissingDAQ6510()
+            else:
+                self._daq = self._create_daq(config.daq_resource_address, config.voltage_address)
             self._thermo = self._create_thermo(config.thermo_resource_address)
 
     def _create_daq(self, address: str, channel: str, timeout_ms: int = 5000) -> DAQ6510:

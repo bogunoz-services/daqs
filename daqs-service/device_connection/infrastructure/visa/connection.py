@@ -85,6 +85,10 @@ class VisaConnection:
     def discard_input(self) -> None:
         self._io(lambda i: i.flush(BufferOperation.discard_read_buffer))
 
+    # Liczba bajtów czekających w buforze; tylko dla połączeń szeregowych (ASRL)
+    def bytes_waiting(self) -> int:
+        return self._io(lambda i: i.bytes_in_buffer)
+
     def _io(self, operation):
         with self._lock:
             if self._instrument is None:

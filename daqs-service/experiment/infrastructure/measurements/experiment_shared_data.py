@@ -2,7 +2,6 @@ import threading
 from typing import List
 from dataclasses import dataclass, field
 
-from device_connection.domain.models import measurement
 from experiment.domain.models.experiment_measurement import ExperimentMeasurement
 
 @dataclass
@@ -19,7 +18,6 @@ class ExperimentSharedData:
 
     def get_measurement(self) -> ExperimentMeasurement:
         with self._lock:
-            print(measurement)
             return self.measurement
 
     def get_history(self) -> List[ExperimentMeasurement]:

@@ -1,4 +1,5 @@
 import logging
+import time
 
 from device_connection.domain.erros.comand import ChannelReadingsError
 from device_connection.domain.ports.voltage_source import VoltageSource
@@ -8,12 +9,31 @@ from device_connection.infrastructure.visa.connection import VisaConnection
 
 logger = logging.getLogger(__name__)
 
+# Próba połączenia z odłączonym przyrządem może trwać kilka sekund i wstrzymuje też odczyt termopar,
+# więc nie ponawiamy jej w każdym cyklu
+RECONNECT_INTERVAL_SECONDS = 10.0
+
+
+# Zastępuje DAQ6510, gdy nie jest podłączony i oba adresy wskazują urządzenie termopar
+class MissingDAQ6510(VoltageSource):
+    is_connected = False
+
+    def connect(self) -> bool:
+        return False
+
+    def disconnect(self) -> None:
+        pass
+
+    def read_voltage(self) -> float:
+        return 0.0
+
 
 class DAQ6510(VoltageSource):
     def __init__(self, connection: VisaConnection, channel: str):
         self._connection = connection
         self._channel = channel
         self._connected = False
+        self._next_attempt = 0.0
         self._failing = False  # żeby nie logować tego samego błędu w każdym cyklu
 
     @property
@@ -40,6 +60,9 @@ class DAQ6510(VoltageSource):
 
     def read_voltage(self) -> float:
         # Zwraca napięcie albo 0.0, gdy przyrząd lub kanał jest niedostępny.
+        if not self._connected and time.monotonic() < self._next_attempt:
+            return 0.0
+
         try:
             if not self._connected:
                 self._open()  # próba ponownego połączenia
@@ -72,4 +95,5 @@ class DAQ6510(VoltageSource):
         if not self._failing:
             logger.exception("%s (kanał %s)", message, self._channel)
             self._failing = True
-        self.disconnect()  # następny odczyt otworzy sesję od nowa
+        self.disconnect()  # kolejna próba otworzy sesję od nowa
+        self._next_attempt = time.monotonic() + RECONNECT_INTERVAL_SECONDS

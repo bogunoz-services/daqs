@@ -100,6 +100,9 @@ class ExperimentOrchestrator(Orchestrator):
         return self._device_connection.list_resources()
 
     def _run_loop(self) -> bool:
+        poll_interval = self._experiment_configuration.poll_interval_seconds
+        next_poll = time.monotonic()
+
         while not self._stop_event.is_set():
             try:
                 # Pobiera najnowszy pomiar
@@ -126,13 +129,18 @@ class ExperimentOrchestrator(Orchestrator):
 
                 # Dodaje nowy pomiar do zasobu współdzielonego
                 self._sheared_data.update(experiment_measurement)
+                self._consecutive_errors = 0
 
             except:
                 self._consecutive_errors += 1
                 if self._consecutive_errors >= self._experiment_configuration.max_consecutive_errors:
                     self._stop_event.set()
                     return False
-            time.sleep(self._experiment_configuration.poll_interval_seconds)
+
+            # Stały rytm: czas samego odczytu nie wydłuża odstępu między próbkami.
+            # wait zamiast sleep, żeby Stop nie czekał do końca odstępu
+            next_poll = max(next_poll + poll_interval, time.monotonic())
+            self._stop_event.wait(next_poll - time.monotonic())
 
         return True
 
@@ -145,7 +153,9 @@ class ExperimentOrchestrator(Orchestrator):
     def _record(self, sample: Measurement) -> None:
         now = time.monotonic()
 
-        if self._last_record_timestamp is not None and now - self._last_record_timestamp < self._experiment_configuration.record_interval_seconds:
+        # Pół odstępu próbkowania zapasu: próbka po 9.99 s ma się zapisać, a nie czekać do 11. sekundy
+        tolerance = self._experiment_configuration.poll_interval_seconds / 2
+        if self._last_record_timestamp is not None and now - self._last_record_timestamp < self._experiment_configuration.record_interval_seconds - tolerance:
             return
 
         sink_record = SinkMeasurementRecord(
