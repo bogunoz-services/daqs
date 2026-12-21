@@ -61,7 +61,7 @@ class ExperimentService(MeasurementService):
 
     def get_measurement_history(self) -> List[ExperimentMeasurement]:
         if self._orchestrator is not None:
-            return self.get_measurement_history()
+            return self._orchestrator.get_measurement_history()
         return []
 
     def get_device_status(self) -> bool:

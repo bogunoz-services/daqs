@@ -15,6 +15,7 @@ class ExperimentSharedData:
     def update(self, measurement: ExperimentMeasurement) -> None:
         with self._lock:
             self.measurement = measurement
+            self.history.append(measurement)
 
     def get_measurement(self) -> ExperimentMeasurement:
         with self._lock:
@@ -23,4 +24,5 @@ class ExperimentSharedData:
 
     def get_history(self) -> List[ExperimentMeasurement]:
         with self._lock:
-            return self.historyb
+            # Kopia, bo wątek pomiarowy dopisuje do listy w trakcie wysyłania odpowiedzi
+            return list(self.history)
